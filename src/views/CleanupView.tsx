@@ -182,7 +182,7 @@ export const CleanupView: React.FC<Props> = ({ onNotify, onAskAi }) => {
               <div className="page-eyebrow">Storage & cleanup</div>
               <h1 className="page-title">磁盘清点</h1>
               <p className="page-sub">
-                清点 {inventory?.rootPath ?? 'C:\\Users\\Administrator'} 下 Agent 软件产生的缓存、日志、临时文件、沙箱与工作目录。
+                清点 {inventory?.rootPath ?? '当前用户目录'} 下 Agent 软件产生的缓存、日志、临时文件、沙箱与工作目录。
               </p>
             </div>
             <div className="flex flex-none items-center gap-2">

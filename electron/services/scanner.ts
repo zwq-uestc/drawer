@@ -423,7 +423,7 @@ export class WorkspaceScanner {
             // ignore
           }
 
-          // Scan C:\Users\* (especially Administrator and its Agent project folders!)
+          // Scan C:\Users\* and their Agent project folders
           const usersRoot = path.join(rootPath, 'Users');
           if (fs.existsSync(usersRoot)) {
             try {

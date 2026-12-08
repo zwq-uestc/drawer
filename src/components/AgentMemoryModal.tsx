@@ -105,7 +105,7 @@ export const AgentMemoryModal: React.FC<Props> = ({
               value={rulesDraft}
               onChange={(e) => setRulesDraft(e.target.value)}
               rows={4}
-              placeholder={`例如：\n- 我的主力代码项目都在 E:\\Projects 和 C:\\Users\\Administrator\\.gemini\\antigravity\\scratch\n- 回答尽量简洁直接，先给结论再给细节\n- 修改代码前优先展示 diff，不要动 .env 文件`}
+              placeholder={`例如：\n- 查找代码项目时，优先检查我指定的工作目录\n- 回答尽量简洁直接，先给结论再给细节\n- 修改代码前优先展示 diff，不要动 .env 文件`}
               className="field leading-relaxed"
             />
           </div>
