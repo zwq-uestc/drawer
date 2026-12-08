@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 export interface MatrixRow {
   key: string;
@@ -15,6 +15,7 @@ export interface ActivityMatrixProps {
   columns: string[];
   /** Tooltip detail per column (date range). */
   ranges: string[];
+  onColumnCountChange: (count: number) => void;
   activeRowKey?: string | null;
   onSelectRow?: (key: string) => void;
   /** Currently filtered cell (row key + column index). */
@@ -41,13 +42,35 @@ export const ActivityMatrix: React.FC<ActivityMatrixProps> = ({
   rows,
   columns,
   ranges,
+  onColumnCountChange,
   activeRowKey,
   onSelectRow,
   pickedCell,
   onSelectCell,
 }) => {
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const columnTrackRef = useRef<HTMLDivElement | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
+
+  useLayoutEffect(() => {
+    const track = columnTrackRef.current;
+    if (!track) return;
+
+    const fitColumns = () => {
+      const trackWidth = track.getBoundingClientRect().width;
+      const cellWidth = track.firstElementChild?.getBoundingClientRect().width ?? 0;
+      if (trackWidth <= 0 || cellWidth <= 0) return;
+
+      const gap = Number.parseFloat(getComputedStyle(track).columnGap);
+      onColumnCountChange(Math.max(1, Math.floor((trackWidth + gap) / (cellWidth + gap))));
+      setHover(null);
+    };
+
+    fitColumns();
+    const observer = new ResizeObserver(fitColumns);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [onColumnCountChange]);
 
   const max = useMemo(() => {
     let m = 0;
@@ -75,8 +98,8 @@ export const ActivityMatrix: React.FC<ActivityMatrixProps> = ({
   };
 
   return (
-    <div ref={wrapRef} className="relative select-none">
-      <div className="flex flex-col gap-2">
+    <div ref={wrapRef} className="relative flex min-w-0 flex-1 select-none flex-col">
+      <div className="flex flex-1 flex-col justify-between gap-1">
         {rows.map((row, ri) => {
           const isActive = activeRowKey === row.key;
           return (
@@ -100,7 +123,7 @@ export const ActivityMatrix: React.FC<ActivityMatrixProps> = ({
                 </span>
               </button>
 
-              <div className="flex flex-1 items-center gap-[5px]">
+              <div className="flex min-w-0 flex-1 items-center gap-[5px]">
                 {row.cells.map((value, ci) => {
                   const level = levelOf(value);
                   const dist = hover && hover.row === ri ? Math.abs(hover.col - ci) : 99;
@@ -136,7 +159,7 @@ export const ActivityMatrix: React.FC<ActivityMatrixProps> = ({
       {/* column labels — nowrap so "11月" never stacks */}
       <div className="mt-2 flex items-center gap-3">
         <span className="w-[132px] flex-none" />
-        <div className="flex flex-1 items-center gap-[5px]">
+        <div ref={columnTrackRef} className="flex min-w-0 flex-1 items-center gap-[5px]">
           {columns.map((label, i) => (
             <span
               key={i}

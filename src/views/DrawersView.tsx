@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
   Calendar,
@@ -42,7 +42,8 @@ const VIEW_SEG: SegOption<'grid' | 'timeline'>[] = [
 ];
 
 const ALL_TAB = '全部工作';
-const WEEKS = 26;
+const INITIAL_WEEKS = 26;
+const MAX_ACTIVITY_CATEGORIES = 8;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 const PALETTE = ['#6056DB', '#2F9381', '#C48420', '#CF4C5B', '#3874CB', '#8B5CF6'];
 
@@ -104,19 +105,26 @@ export const DrawersView: React.FC<Props> = ({
   const [view, setView] = useState<'grid' | 'timeline'>('grid');
   const [dragOver, setDragOver] = useState(false);
   const [closedGroups, setClosedGroups] = useState<Set<string>>(() => new Set());
-  const [pickedCell, setPickedCell] = useState<{ row: string; col: number } | null>(null);
+  const [weeks, setWeeks] = useState(INITIAL_WEEKS);
+  const [pickedCell, setPickedCell] = useState<{ row: string; weeksAgo: number } | null>(null);
+  const pickedColumn = pickedCell ? weeks - 1 - pickedCell.weeksAgo : -1;
+
+  const handleColumnCountChange = useCallback((count: number) => {
+    setWeeks(count);
+    setPickedCell((previous) => previous && previous.weeksAgo < count ? previous : null);
+  }, []);
 
   const tabs = useMemo(() => {
     const dynamic = Array.from(new Set([...categories, ...drawers.map((d) => d.category)]));
     return [ALL_TAB, ...dynamic];
   }, [categories, drawers]);
 
-  /* ---- activity matrix: last 26 weeks, one row per category ---- */
+  /* ---- activity matrix: one column per visible week ---- */
   const matrix = useMemo(() => {
     const now = Date.now();
-    const start = now - WEEKS * WEEK_MS;
+    const start = now - weeks * WEEK_MS;
     const byCat = new Map<string, { color: string; cells: number[]; total: number }>();
-    const all = { cells: new Array<number>(WEEKS).fill(0), total: 0 };
+    const all = { cells: new Array<number>(weeks).fill(0), total: 0 };
     /** Which drawers contributed to a given `${rowKey}:${week}` cell. */
     const cellDrawers = new Map<string, Set<number>>();
 
@@ -128,7 +136,7 @@ export const DrawersView: React.FC<Props> = ({
       drawerId: number
     ) => {
       const idx = Math.floor((ts - start) / WEEK_MS);
-      if (idx < 0 || idx >= WEEKS) return;
+      if (idx < 0 || idx >= weeks) return;
       row.cells[idx] += weight;
       row.total += weight;
       const key = `${rowKey}:${idx}`;
@@ -146,7 +154,7 @@ export const DrawersView: React.FC<Props> = ({
       if (!row) {
         row = {
           color: d.color || PALETTE[byCat.size % PALETTE.length],
-          cells: new Array<number>(WEEKS).fill(0),
+          cells: new Array<number>(weeks).fill(0),
           total: 0,
         };
         byCat.set(key, row);
@@ -168,18 +176,28 @@ export const DrawersView: React.FC<Props> = ({
       }
     }
 
+    for (const category of categories) {
+      if (byCat.size >= MAX_ACTIVITY_CATEGORIES) break;
+      if (!category || category === ALL_TAB || byCat.has(category)) continue;
+      byCat.set(category, {
+        color: PALETTE[byCat.size % PALETTE.length],
+        cells: new Array<number>(weeks).fill(0),
+        total: 0,
+      });
+    }
+
     const rows: MatrixRow[] = [
       { key: ALL_TAB, label: '全部', color: '#6056DB', cells: all.cells, total: all.total },
       ...Array.from(byCat.entries())
         .sort((a, b) => b[1].total - a[1].total)
-        .slice(0, 4)
+        .slice(0, MAX_ACTIVITY_CATEGORIES)
         .map(([label, r]) => ({ key: label, label, color: r.color, cells: r.cells, total: r.total })),
     ];
 
     const columns: string[] = [];
     const ranges: string[] = [];
     let lastMonth = '';
-    for (let i = 0; i < WEEKS; i++) {
+    for (let i = 0; i < weeks; i++) {
       const ts = start + i * WEEK_MS;
       const m = monthLabel(ts);
       columns.push(m === lastMonth ? '' : m);
@@ -187,12 +205,12 @@ export const DrawersView: React.FC<Props> = ({
       ranges.push(rangeLabel(ts));
     }
     return { rows, columns, ranges, cellDrawers };
-  }, [drawers]);
+  }, [categories, drawers, weeks]);
 
   const filteredDrawers = useMemo(() => {
     const q = query.trim().toLowerCase();
     const cellSet = pickedCell
-      ? matrix.cellDrawers.get(`${pickedCell.row}:${pickedCell.col}`)
+      ? matrix.cellDrawers.get(`${pickedCell.row}:${pickedColumn}`)
       : undefined;
     return drawers.filter((d) => {
       if (!showArchived && d.status === 'archived') return false;
@@ -211,7 +229,7 @@ export const DrawersView: React.FC<Props> = ({
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [drawers, activeTab, query, showArchived, pickedCell, matrix]);
+  }, [drawers, activeTab, query, showArchived, pickedCell, pickedColumn, matrix]);
 
   const selectedDrawer = useMemo(
     () => drawers.find((d) => d.id === selectedDrawerId) ?? null,
@@ -394,14 +412,14 @@ export const DrawersView: React.FC<Props> = ({
 
           {/* ---------------- asymmetric bento ---------------- */}
           <section className="bento mt-4">
-            <SpotlightCard className="p-5">
+            <SpotlightCard className="flex flex-col self-stretch p-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="text-[15px] font-semibold tracking-[-0.01em] text-ink-1">
                     工作脉搏
                   </div>
                   <div className="mt-0.5 text-[12px] text-ink-3">
-                    近 {WEEKS} 周各分类的资料活跃分布
+                    近 {weeks} 周各分类的资料活跃分布
                   </div>
                 </div>
                 <div className="flex flex-none items-start gap-3">
@@ -420,19 +438,21 @@ export const DrawersView: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="mt-4">
+              <div className="mt-4 flex flex-1">
                 <ActivityMatrix
                   rows={matrix.rows}
                   columns={matrix.columns}
                   ranges={matrix.ranges}
+                  onColumnCountChange={handleColumnCountChange}
                   activeRowKey={activeTab}
                   onSelectRow={(key) => setActiveTab(key === activeTab ? ALL_TAB : key)}
-                  pickedCell={pickedCell}
-                  onSelectCell={(rowKey, col) =>
-                    setPickedCell((prev) =>
-                      prev && prev.row === rowKey && prev.col === col ? null : { row: rowKey, col }
-                    )
-                  }
+                  pickedCell={pickedCell && { row: pickedCell.row, col: pickedColumn }}
+                  onSelectCell={(row, col) => {
+                    const weeksAgo = weeks - 1 - col;
+                    setPickedCell((previous) =>
+                      previous?.row === row && previous.weeksAgo === weeksAgo ? null : { row, weeksAgo }
+                    );
+                  }}
                 />
               </div>
 
@@ -515,7 +535,7 @@ export const DrawersView: React.FC<Props> = ({
                   className="chip is-active"
                   title="清除时间段筛选"
                 >
-                  {matrix.ranges[pickedCell.col] ?? '所选时间段'}
+                  {matrix.ranges[pickedColumn] ?? '所选时间段'}
                   <X />
                 </button>
               )}
