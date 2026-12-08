@@ -19,8 +19,10 @@ import type {
   PrivacyMode,
   ReasoningEffort,
   TokenUsageStats,
+  WorkDrawer,
 } from '@shared/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { DrawerDisplaySettings } from '../components/DrawerDisplaySettings';
 
 const PROVIDER_PRESETS: Record<
   AIProvider,
@@ -78,6 +80,7 @@ const PROVIDER_PRESETS: Record<
 
 interface Props {
   models: AIModelConfig[];
+  drawers: WorkDrawer[];
   settings: AppSettings;
   onRefreshAll: () => Promise<void>;
   onSettingsUpdated: (next: AppSettings) => void;
@@ -86,6 +89,7 @@ interface Props {
 
 export const SettingsView: React.FC<Props> = ({
   models,
+  drawers,
   settings,
   onRefreshAll,
   onSettingsUpdated,
@@ -105,7 +109,6 @@ export const SettingsView: React.FC<Props> = ({
   const [localSettings, setLocalSettings] = useState<AppSettings>(settings);
   const [excludedDirsText, setExcludedDirsText] = useState(settings.excludedDirs.join(', '));
   const [excludedPatText, setExcludedPatText] = useState(settings.excludedPatterns.join(', '));
-  const [categoriesText, setCategoriesText] = useState(settings.categories.join(', '));
   const [tokenStats, setTokenStats] = useState<TokenUsageStats | null>(null);
   const [usageLoading, setUsageLoading] = useState(false);
 
@@ -122,12 +125,35 @@ export const SettingsView: React.FC<Props> = ({
     void loadTokenStats();
   }, []);
 
+  const {
+    privacyMode,
+    maxFileSizeMb,
+    maxSnippetChars,
+    autoWatch,
+    reasoningEffort,
+    contextWindowTokens,
+    compactThresholdTokens,
+  } = settings;
+  const savedExcludedDirs = settings.excludedDirs.join(', ');
+  const savedExcludedPatterns = settings.excludedPatterns.join(', ');
+
   useEffect(() => {
-    setLocalSettings(settings);
-    setExcludedDirsText(settings.excludedDirs.join(', '));
-    setExcludedPatText(settings.excludedPatterns.join(', '));
-    setCategoriesText(settings.categories.join(', '));
-  }, [settings]);
+    setLocalSettings((previous) => ({
+      ...previous,
+      privacyMode,
+      maxFileSizeMb,
+      maxSnippetChars,
+      autoWatch,
+      reasoningEffort,
+      contextWindowTokens,
+      compactThresholdTokens,
+    }));
+    setExcludedDirsText(savedExcludedDirs);
+    setExcludedPatText(savedExcludedPatterns);
+  }, [
+    privacyMode, maxFileSizeMb, maxSnippetChars, autoWatch, reasoningEffort,
+    contextWindowTokens, compactThresholdTokens, savedExcludedDirs, savedExcludedPatterns,
+  ]);
 
   const applyPreset = (p: AIProvider) => {
     const preset = PROVIDER_PRESETS[p];
@@ -200,7 +226,11 @@ export const SettingsView: React.FC<Props> = ({
       return;
     }
     const patch: Partial<AppSettings> = {
-      ...localSettings,
+      privacyMode: localSettings.privacyMode,
+      maxFileSizeMb: localSettings.maxFileSizeMb,
+      maxSnippetChars: localSettings.maxSnippetChars,
+      autoWatch: localSettings.autoWatch,
+      reasoningEffort: localSettings.reasoningEffort,
       contextWindowTokens,
       compactThresholdTokens,
       excludedDirs: excludedDirsText
@@ -208,10 +238,6 @@ export const SettingsView: React.FC<Props> = ({
         .map((s) => s.trim())
         .filter(Boolean),
       excludedPatterns: excludedPatText
-        .split(/[,，\n]+/)
-        .map((s) => s.trim())
-        .filter(Boolean),
-      categories: categoriesText
         .split(/[,，\n]+/)
         .map((s) => s.trim())
         .filter(Boolean),
@@ -245,6 +271,13 @@ export const SettingsView: React.FC<Props> = ({
               </p>
             </div>
           </header>
+
+          <DrawerDisplaySettings
+            drawers={drawers}
+            settings={settings}
+            onSettingsUpdated={onSettingsUpdated}
+            onNotify={onNotify}
+          />
 
           {/* Model Manager */}
           <section className="card space-y-4 p-5">
@@ -650,14 +683,6 @@ export const SettingsView: React.FC<Props> = ({
             </div>
 
             <div className="space-y-3 text-[12px]">
-              <div>
-                <label className="field-label">自定义工作分类标签（逗号分隔）</label>
-                <input
-                  value={categoriesText}
-                  onChange={(e) => setCategoriesText(e.target.value)}
-                  className="field"
-                />
-              </div>
               <div>
                 <label className="field-label">扫描自动排除目录（系统与构建目录）</label>
                 <textarea

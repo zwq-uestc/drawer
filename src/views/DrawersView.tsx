@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
   Calendar,
@@ -16,7 +16,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { AIModelConfig, DashboardStats, ScanProgressEvent, WorkDrawer } from '@shared/types';
+import type { AIModelConfig, DashboardStats, ScanProgressEvent, WorkDrawer, WorkPulseSettings } from '@shared/types';
 import { DrawerDetailPanel } from '../components/DrawerDetailPanel';
 import { DrawerFormModal } from '../components/DrawerFormModal';
 import { FullDiskScanPanel } from '../components/FullDiskScanPanel';
@@ -41,7 +41,7 @@ const VIEW_SEG: SegOption<'grid' | 'timeline'>[] = [
   { id: 'timeline', label: '时间轴', icon: <Calendar /> },
 ];
 
-const ALL_TAB = '全部工作';
+const ALL_TAB = '\0all';
 const INITIAL_WEEKS = 26;
 const MAX_ACTIVITY_CATEGORIES = 8;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
@@ -51,6 +51,8 @@ interface Props {
   drawers: WorkDrawer[];
   stats: DashboardStats;
   categories: string[];
+  showOtherDrawerCategories: boolean;
+  workPulse: WorkPulseSettings | null;
   activeModel: AIModelConfig | null;
   scanProgress: ScanProgressEvent | null;
   selectedDrawerId: number | null;
@@ -81,6 +83,8 @@ export const DrawersView: React.FC<Props> = ({
   drawers,
   stats,
   categories,
+  showOtherDrawerCategories,
+  workPulse,
   activeModel,
   scanProgress,
   selectedDrawerId,
@@ -115,9 +119,10 @@ export const DrawersView: React.FC<Props> = ({
   }, []);
 
   const tabs = useMemo(() => {
-    const dynamic = Array.from(new Set([...categories, ...drawers.map((d) => d.category)]));
-    return [ALL_TAB, ...dynamic];
-  }, [categories, drawers]);
+    const otherCategories = showOtherDrawerCategories ? drawers.map((drawer) => drawer.category || '未分类') : [];
+    const labels = [...new Set([...categories, ...otherCategories])];
+    return [ALL_TAB, ...labels.filter((label) => label && label !== ALL_TAB)];
+  }, [categories, drawers, showOtherDrawerCategories]);
 
   /* ---- activity matrix: one column per visible week ---- */
   const matrix = useMemo(() => {
@@ -176,8 +181,8 @@ export const DrawersView: React.FC<Props> = ({
       }
     }
 
-    for (const category of categories) {
-      if (byCat.size >= MAX_ACTIVITY_CATEGORIES) break;
+    for (const category of workPulse?.categories ?? categories) {
+      if (!workPulse && byCat.size >= MAX_ACTIVITY_CATEGORIES) break;
       if (!category || category === ALL_TAB || byCat.has(category)) continue;
       byCat.set(category, {
         color: PALETTE[byCat.size % PALETTE.length],
@@ -186,13 +191,20 @@ export const DrawersView: React.FC<Props> = ({
       });
     }
 
-    const rows: MatrixRow[] = [
-      { key: ALL_TAB, label: '全部', color: '#6056DB', cells: all.cells, total: all.total },
-      ...Array.from(byCat.entries())
-        .sort((a, b) => b[1].total - a[1].total)
-        .slice(0, MAX_ACTIVITY_CATEGORIES)
-        .map(([label, r]) => ({ key: label, label, color: r.color, cells: r.cells, total: r.total })),
-    ];
+    const rowCategories = workPulse
+      ? [...new Set(workPulse.categories)]
+      : [...byCat.entries()]
+          .sort(([, left], [, right]) => right.total - left.total)
+          .slice(0, MAX_ACTIVITY_CATEGORIES)
+          .map(([label]) => label);
+    const rows: MatrixRow[] = [];
+    if (workPulse?.showAll ?? true) {
+      rows.push({ key: ALL_TAB, label: '全部', color: '#6056DB', ...all });
+    }
+    for (const label of rowCategories) {
+      const row = byCat.get(label);
+      if (label !== ALL_TAB && row) rows.push({ key: label, label, ...row });
+    }
 
     const columns: string[] = [];
     const ranges: string[] = [];
@@ -205,7 +217,13 @@ export const DrawersView: React.FC<Props> = ({
       ranges.push(rangeLabel(ts));
     }
     return { rows, columns, ranges, cellDrawers };
-  }, [categories, drawers, weeks]);
+  }, [categories, drawers, weeks, workPulse]);
+
+  useEffect(() => {
+    const hasPulseRow = (key: string) => matrix.rows.some((row) => row.key === key);
+    setActiveTab((previous) => tabs.includes(previous) || hasPulseRow(previous) ? previous : ALL_TAB);
+    setPickedCell((previous) => previous && hasPulseRow(previous.row) ? previous : null);
+  }, [tabs, matrix.rows]);
 
   const filteredDrawers = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -214,7 +232,7 @@ export const DrawersView: React.FC<Props> = ({
       : undefined;
     return drawers.filter((d) => {
       if (!showArchived && d.status === 'archived') return false;
-      if (activeTab !== ALL_TAB && d.category !== activeTab) return false;
+      if (activeTab !== ALL_TAB && (d.category || '未分类') !== activeTab) return false;
       if (pickedCell && !cellSet?.has(d.id)) return false;
       if (!q) return true;
       const hay = [
@@ -418,9 +436,11 @@ export const DrawersView: React.FC<Props> = ({
                   <div className="text-[15px] font-semibold tracking-[-0.01em] text-ink-1">
                     工作脉搏
                   </div>
-                  <div className="mt-0.5 text-[12px] text-ink-3">
-                    近 {weeks} 周各分类的资料活跃分布
-                  </div>
+                  {matrix.rows.length > 0 && (
+                    <div className="mt-0.5 text-[12px] text-ink-3">
+                      近 {weeks} 周各分类的资料活跃分布
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-none items-start gap-3">
                   <div className="stamp" style={{ ['--stamp-r' as string]: '-2.2deg' }}>
@@ -438,23 +458,31 @@ export const DrawersView: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-1">
-                <ActivityMatrix
-                  rows={matrix.rows}
-                  columns={matrix.columns}
-                  ranges={matrix.ranges}
-                  onColumnCountChange={handleColumnCountChange}
-                  activeRowKey={activeTab}
-                  onSelectRow={(key) => setActiveTab(key === activeTab ? ALL_TAB : key)}
-                  pickedCell={pickedCell && { row: pickedCell.row, col: pickedColumn }}
-                  onSelectCell={(row, col) => {
-                    const weeksAgo = weeks - 1 - col;
-                    setPickedCell((previous) =>
-                      previous?.row === row && previous.weeksAgo === weeksAgo ? null : { row, weeksAgo }
-                    );
-                  }}
-                />
-              </div>
+              {matrix.rows.length === 0 ? (
+                <div className="mt-4 flex flex-1 items-center">
+                  <button type="button" className="btn btn-sm btn-secondary" onClick={onGoSettings}>
+                    设置工作脉搏显示行
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-4 flex flex-1">
+                  <ActivityMatrix
+                    rows={matrix.rows}
+                    columns={matrix.columns}
+                    ranges={matrix.ranges}
+                    onColumnCountChange={handleColumnCountChange}
+                    activeRowKey={activeTab}
+                    onSelectRow={(key) => setActiveTab(key === activeTab ? ALL_TAB : key)}
+                    pickedCell={pickedCell && { row: pickedCell.row, col: pickedColumn }}
+                    onSelectCell={(row, col) => {
+                      const weeksAgo = weeks - 1 - col;
+                      setPickedCell((previous) =>
+                        previous?.row === row && previous.weeksAgo === weeksAgo ? null : { row, weeksAgo }
+                      );
+                    }}
+                  />
+                </div>
+              )}
 
               <div className="mt-4 flex items-center gap-2 pt-3 hairline-t">
                 <span

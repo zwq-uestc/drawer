@@ -14,7 +14,9 @@ interface Props {
 
 export const DrawerFormModal: React.FC<Props> = ({ open, categories, initial, onClose, onSaved }) => {
   const [name, setName] = useState('');
-  const [category, setCategory] = useState(categories[0] || '办公文档');
+  const defaultCategory = categories[0] || '未分类';
+  const [category, setCategory] = useState(defaultCategory);
+  const categoryOptions = [...new Set([...categories, category])];
   const [description, setDescription] = useState('');
   const [tagsText, setTagsText] = useState('');
   const [dateLabel, setDateLabel] = useState('');
@@ -37,14 +39,14 @@ export const DrawerFormModal: React.FC<Props> = ({ open, categories, initial, on
     } else {
       const now = new Date();
       setName('');
-      setCategory(categories[0] || '办公文档');
+      setCategory(defaultCategory);
       setDescription('');
       setTagsText('');
       setDateLabel(`${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}`);
       setColor('#D69A43');
       setPendingItems([]);
     }
-  }, [open, initial, categories]);
+  }, [open, initial, defaultCategory]);
 
   if (!open) return null;
 
@@ -162,7 +164,7 @@ export const DrawerFormModal: React.FC<Props> = ({ open, categories, initial, on
                 onChange={(e) => setCategory(e.target.value)}
                 className="field"
               >
-                {categories.map((c) => (
+                {categoryOptions.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>

@@ -356,6 +356,8 @@ export default function App() {
               drawers={drawers}
               stats={stats}
               categories={settings.categories}
+              showOtherDrawerCategories={settings.showOtherDrawerCategories ?? true}
+              workPulse={settings.workPulse ?? null}
               activeModel={activeModel}
               scanProgress={scanProgress}
               selectedDrawerId={selectedDrawerId}
@@ -442,6 +444,7 @@ export default function App() {
           <div className="view-stage" style={{ display: nav === 'settings' ? 'block' : 'none' }}>
             <MemoSettingsView
               models={models}
+              drawers={drawers}
               settings={settings}
               onRefreshAll={refreshAll}
               onSettingsUpdated={setSettings}

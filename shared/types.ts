@@ -115,6 +115,11 @@ export interface AIModelConfig {
   createdAt: string;
 }
 
+export interface WorkPulseSettings {
+  categories: string[];
+  showAll: boolean;
+}
+
 export interface AppSettings {
   theme: 'light' | 'dark' | 'system';
   privacyMode: PrivacyMode;
@@ -126,6 +131,10 @@ export interface AppSettings {
   excludedPatterns: string[];
   autoWatch: boolean;
   categories: string[];
+  /** Include category labels found on existing drawers in the home filters. */
+  showOtherDrawerCategories?: boolean;
+  /** Null or absent uses the automatic activity rows. */
+  workPulse?: WorkPulseSettings | null;
   /** Model context window in tokens (e.g. DeepSeek 1M). */
   contextWindowTokens: number;
   /** Auto-compaction trigger in tokens; 0 disables automatic compaction. */
