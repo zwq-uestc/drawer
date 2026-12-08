@@ -4,6 +4,7 @@ import {
   Calendar,
   ChevronDown,
   ChevronRight,
+  Dices,
   FileText,
   FolderPlus,
   HardDrive,
@@ -259,6 +260,18 @@ export const DrawersView: React.FC<Props> = ({
     setQuickPrompt('');
   };
 
+  /** 「随手一翻」— rediscover a drawer you forgot about. */
+  const handleLucky = () => {
+    const pool = filteredDrawers.length > 0 ? filteredDrawers : drawers;
+    if (pool.length === 0) {
+      onNotify('还没有抽屉可翻，先新建一个吧');
+      return;
+    }
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    onSelectDrawer(pick.id);
+    onNotify(`随手翻到了「${pick.name}」`);
+  };
+
   const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setDragOver(false);
@@ -311,10 +324,29 @@ export const DrawersView: React.FC<Props> = ({
           <header className="page-head">
             <div>
               <div className="page-eyebrow">Personal work archive</div>
-              <h1 className="page-title">工作抽屉</h1>
+              <h1 className="page-title serif">工作抽屉</h1>
+              <svg
+                className="squiggle"
+                viewBox="0 0 132 10"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M2 6.5c9-6 16 4 25-1s16 4 25-1 16 4 25-1 16 4 25-1 16 4 27-1" />
+              </svg>
               <p className="page-sub">{statusLine}</p>
             </div>
             <div className="flex flex-none items-center gap-2">
+              <button
+                type="button"
+                onClick={handleLucky}
+                className="btn btn-secondary lucky"
+                title="随机翻开一个抽屉，找回被遗忘的工作"
+              >
+                <Dices /> 随手一翻
+              </button>
               <button type="button" onClick={onGoDiscovery} className="btn btn-secondary">
                 <FolderPlus /> 扫描发现
               </button>
@@ -372,16 +404,16 @@ export const DrawersView: React.FC<Props> = ({
                     近 {WEEKS} 周各分类的资料活跃分布
                   </div>
                 </div>
-                <div className="flex flex-none items-start gap-6">
-                  <div>
+                <div className="flex flex-none items-start gap-3">
+                  <div className="stamp" style={{ ['--stamp-r' as string]: '-2.2deg' }}>
                     <div className="stat-value">{stats.drawerCount}</div>
                     <div className="stat-label">抽屉</div>
                   </div>
-                  <div>
+                  <div className="stamp" style={{ ['--stamp-r' as string]: '1.6deg' }}>
                     <div className="stat-value">{stats.associatedFileCount}</div>
                     <div className="stat-label">关联文件</div>
                   </div>
-                  <div>
+                  <div className="stamp" style={{ ['--stamp-r' as string]: '-1.1deg' }}>
                     <div className="stat-value">{stats.unarchivedWorkCount}</div>
                     <div className="stat-label">待归档</div>
                   </div>
@@ -470,7 +502,7 @@ export const DrawersView: React.FC<Props> = ({
                     aria-selected={active}
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`chip ${active ? 'is-active' : ''}`}
+                    className={`chip tape ${active ? 'is-active' : ''}`}
                   >
                     {tab === ALL_TAB ? '全部' : tab}
                   </button>
@@ -564,6 +596,7 @@ export const DrawersView: React.FC<Props> = ({
                   onAskAi={() =>
                     onAskAi(`请帮我梳理工作抽屉「${d.name}」（ID: ${d.id}）的现状，并给出下一步建议。`)
                   }
+                  onPreviewFile={onPreview}
                 />
               ))}
             </div>

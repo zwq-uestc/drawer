@@ -5,12 +5,10 @@ import {
   Command,
   HardDrive,
   MessagesSquare,
-  Moon,
   Network,
   Search,
   Settings,
   Sparkles,
-  Sun,
 } from 'lucide-react';
 import type {
   AIModelConfig,
@@ -24,6 +22,8 @@ import { FilePreviewModal } from './components/FilePreviewModal';
 import { CommandPalette } from './components/ui/CommandPalette';
 import { GlassIsland } from './components/ui/GlassIsland';
 import type { IslandItem } from './components/ui/GlassIsland';
+import { LampLight, LampToggle } from './components/ui/Lamp';
+import { Wick } from './components/ui/Wick';
 import { AgentView } from './views/AgentView';
 import { AssistantView } from './views/AssistantView';
 import { CleanupView } from './views/CleanupView';
@@ -323,30 +323,23 @@ export default function App() {
         className="engine"
         title="AI 引擎与模型设置"
       >
-        <span className={`engine-orb ${isAnyAiWorking ? 'is-live' : ''}`}>
-          <Sparkles />
-        </span>
+        <Wick size={26} active={isAnyAiWorking} />
         <span className="engine-copy">
-          <small>{isAnyAiWorking ? 'AI 运行中' : 'AI 引擎'}</small>
+          <small>{isAnyAiWorking ? '灯芯燃烧中' : 'AI 引擎'}</small>
           <strong>{activeModel ? activeModel.name : '本地离线检索'}</strong>
         </span>
       </button>
 
-      <button
-        type="button"
-        onClick={() => void toggleTheme()}
-        className="btn btn-icon btn-sm btn-ghost"
-        title="切换浅色 / 深色主题"
-        aria-label="切换浅色或深色主题"
-      >
-        {settings.theme === 'dark' ? <Sun /> : <Moon />}
-      </button>
+      <LampToggle dark={settings.theme === 'dark'} onToggle={() => void toggleTheme()} />
     </div>
   );
 
   return (
     <div className="app-shell">
       <div className="ambient" aria-hidden="true" />
+      <div className="desk-mat" aria-hidden="true" />
+      <div className="desk-shade" aria-hidden="true" />
+      <LampLight />
 
       <GlassIsland
         items={navItems}

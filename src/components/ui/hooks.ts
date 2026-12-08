@@ -35,6 +35,13 @@ export function useCursorSpotlight<T extends HTMLElement>() {
     const rect = el.getBoundingClientRect();
     el.style.setProperty('--mx', `${point.current.x - rect.left}px`);
     el.style.setProperty('--my', `${point.current.y - rect.top}px`);
+    // Shadow falls away from the lamp (the cursor), like a real object on a desk.
+    const dx = point.current.x - (rect.left + rect.width / 2);
+    const dy = point.current.y - (rect.top + rect.height / 2);
+    const dist = Math.hypot(dx, dy) || 1;
+    const reach = Math.min(1, dist / 280) * 16;
+    el.style.setProperty('--sx', `${((-dx / dist) * reach).toFixed(1)}px`);
+    el.style.setProperty('--sy', `${((-dy / dist) * reach).toFixed(1)}px`);
   }, []);
 
   const onPointerEnter = useCallback(

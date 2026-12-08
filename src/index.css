@@ -87,6 +87,11 @@
     --ambient-b: rgba(118, 214, 198, 0.12);
     --ambient-c: rgba(255, 212, 168, 0.11);
 
+    /* ---- the lamp (cursor light pool) ---- */
+    --lamp-core: rgba(255, 226, 178, 0.2);
+    --lamp-mid: rgba(255, 226, 178, 0.07);
+    --shade-edge: rgb(228, 224, 216);
+
     /* ---- motion ---- */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -152,6 +157,11 @@
     --ambient-a: rgba(96, 92, 220, 0.2);
     --ambient-b: rgba(40, 132, 122, 0.16);
     --ambient-c: rgba(150, 100, 60, 0.12);
+
+    /* the lamp reads much stronger in a dark room */
+    --lamp-core: rgba(255, 214, 150, 0.26);
+    --lamp-mid: rgba(255, 214, 150, 0.09);
+    --shade-edge: rgb(178, 180, 192);
   }
 
   html,
@@ -801,6 +811,7 @@
   }
 
   /* ---------- "Pull the drawer" tactile card ---------- */
+  /* ---------- "Pull the drawer" — a real drawer with a draggable lid ---------- */
   .dt-card {
     position: relative;
     text-align: left;
@@ -808,50 +819,147 @@
     background: rgb(var(--c-surface));
     border: 1px solid rgb(var(--c-line-soft));
     box-shadow: var(--sh-1), inset 0 1px 0 var(--rim);
+    /* papers on a desk: a hair of rotation that straightens when you touch it */
+    transform: rotate(var(--dt-r, 0deg));
     transition: transform 420ms var(--ease-out), box-shadow 420ms var(--ease-out),
       border-color 200ms linear;
   }
   .dt-card:hover {
-    transform: translate3d(0, -4px, 0);
+    transform: translate3d(0, -4px, 0) rotate(0deg);
     border-color: rgb(var(--c-line));
-    box-shadow: var(--sh-2), inset 0 1px 0 var(--rim);
+    /* the shadow falls away from the lamp */
+    box-shadow: var(--sx, 0px) calc(var(--sy, 0px) + 20px) 40px -24px rgb(var(--c-ink-1) / 0.3),
+      var(--sh-2), inset 0 1px 0 var(--rim);
   }
   .dt-card.is-selected {
     border-color: rgb(var(--c-accent) / 0.55);
     box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.12), var(--sh-2),
       inset 0 1px 0 var(--rim);
   }
-  .dt-sheet {
-    transition: transform 560ms var(--ease-spring), opacity 320ms var(--ease-out);
-    will-change: transform;
+  .dt-well {
+    position: relative;
+    height: 128px;
+    overflow: hidden;
+    border-radius: 16px;
+    background: rgb(var(--c-surface-3));
+    border: 1px solid rgb(var(--c-line));
+    box-shadow: var(--sh-inset);
   }
-  .dt-card:hover .dt-sheet-1 {
-    transform: translate3d(0, -12px, 0) rotate(-1.2deg);
+  .dt-slips {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
   }
-  .dt-card:hover .dt-sheet-2 {
-    transform: translate3d(0, -20px, 0) rotate(1deg);
-  }
-  .dt-card:hover .dt-sheet-3 {
-    transform: translate3d(0, -28px, 0) rotate(-0.6deg);
-  }
-  /* Real file names printed on the peeking sheets. */
-  .dt-sheet-label {
-    display: block;
-    padding: 3px 10px 0;
-    font-size: 10px;
-    line-height: 13px;
-    font-weight: 560;
-    letter-spacing: 0.01em;
+  .dt-slip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    overflow: hidden;
+    padding: 0 9px 0 0;
+    border-radius: 8px;
+    background: rgb(var(--c-surface));
+    border: 1px solid rgb(var(--c-line-soft));
+    box-shadow: 0 1px 2px rgb(var(--c-ink-1) / 0.07);
+    font-size: 10.5px;
+    font-weight: 540;
     color: rgb(var(--c-ink-2));
-    white-space: nowrap;
+    text-align: left;
+    transform: translate3d(var(--slip-x, 0px), 0, 0) rotate(var(--slip-r, 0deg));
+    transition: transform 280ms var(--ease-spring), background-color 180ms linear,
+      border-color 180ms linear;
+  }
+  .dt-slip:hover {
+    transform: translate3d(calc(var(--slip-x, 0px) + 5px), 0, 0) rotate(0deg);
+    background: rgb(var(--c-surface-2));
+    border-color: rgb(var(--c-accent) / 0.45);
+  }
+  .dt-slip-edge {
+    height: 100%;
+    width: 3px;
+    flex: none;
+  }
+  .dt-slip-name {
+    min-width: 0;
+    flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
-    opacity: 0;
-    transition: opacity 240ms var(--ease-out) 70ms;
+    white-space: nowrap;
   }
-  .dt-card:hover .dt-sheet-label,
-  .dt-card:focus-within .dt-sheet-label {
-    opacity: 1;
+  .dt-slip.is-empty {
+    padding: 0 10px;
+    border-style: dashed;
+    color: rgb(var(--c-ink-4));
+    font-weight: 500;
+  }
+  .dt-lid {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    padding: 9px 12px 12px;
+    border-radius: 15px;
+    background: linear-gradient(180deg, rgb(var(--c-surface)), rgb(var(--c-surface-2)));
+    border: 1px solid rgb(var(--c-line));
+    box-shadow: var(--sh-1), inset 0 1px 0 var(--rim);
+    cursor: grab;
+    touch-action: none;
+    transform: translate3d(0, calc(var(--drag, 0px) + var(--peek, 6px)), 0);
+    transition: transform 520ms var(--ease-spring);
+    will-change: transform;
+  }
+  .dt-lid.is-dragging {
+    transition: none;
+    cursor: grabbing;
+  }
+  .dt-card:hover .dt-lid {
+    --peek: 20px;
+  }
+  .dt-card.is-open .dt-lid {
+    --peek: 88px;
+  }
+  .dt-tab {
+    display: block;
+    height: 4px;
+    width: 38px;
+    margin: 0 auto 10px;
+    flex: none;
+    border-radius: 999px;
+    background: rgb(var(--c-line-strong));
+    transition: background-color 200ms linear, box-shadow 320ms var(--ease-out),
+      transform 420ms var(--ease-spring);
+  }
+  .dt-card:hover .dt-tab {
+    background: rgb(var(--c-accent));
+    box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.16);
+  }
+  .dt-card.is-open .dt-tab {
+    transform: translate3d(0, 2px, 0);
+  }
+  .dt-lid-body {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+  }
+  .dt-grip {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .dt-grip i {
+    display: block;
+    height: 3px;
+    width: 3px;
+    border-radius: 999px;
+    background: rgb(var(--c-ink-4) / 0.55);
   }
   .dt-card .dt-actions {
     opacity: 0;
@@ -863,14 +971,14 @@
     opacity: 1;
     transform: none;
   }
-  .dt-card .dt-handle {
-    transition: transform 420ms var(--ease-spring), background-color 200ms linear,
-      box-shadow 320ms var(--ease-out);
+  .dt-hint {
+    opacity: 0;
+    transform: translate3d(-4px, 0, 0);
+    transition: opacity 200ms var(--ease-out), transform 320ms var(--ease-out);
   }
-  .dt-card:hover .dt-handle {
-    transform: translate3d(0, 3px, 0);
-    background: rgb(var(--c-accent));
-    box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.16);
+  .dt-card:hover .dt-hint {
+    opacity: 1;
+    transform: none;
   }
 
   /* ---------- Overlays ---------- */
@@ -1772,6 +1880,292 @@
   }
   .mx-dot.is-picked {
     box-shadow: 0 0 0 2px rgb(var(--c-surface)), 0 0 0 3.5px rgb(var(--c-accent));
+  }
+}
+
+
+/* ==========================================================================
+   The desk: lamp light, the wick, and the editorial accents
+   ========================================================================== */
+
+@layer components {
+  /* ---------- Desk mat ---------- */
+  .desk-mat {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: linear-gradient(to right, rgb(var(--c-ink-4) / 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--c-ink-4) / 0.07) 1px, transparent 1px);
+    background-size: 46px 46px;
+    -webkit-mask-image: radial-gradient(120% 90% at 50% 30%, #000 35%, transparent 100%);
+    mask-image: radial-gradient(120% 90% at 50% 30%, #000 35%, transparent 100%);
+  }
+
+  /* The room is dim; the desk is lit from the middle. Static, so it costs nothing. */
+  .desk-shade {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    background: radial-gradient(
+      125% 100% at 50% 42%,
+      #ffffff 0%,
+      #ffffff 36%,
+      var(--shade-edge) 100%
+    );
+  }
+
+  /* ---------- The lamp: one composited light pool that follows the cursor ---------- */
+  .lamp-light {
+    position: fixed;
+    left: -560px;
+    top: -560px;
+    z-index: 16;
+    height: 1120px;
+    width: 1120px;
+    border-radius: 50%;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background: radial-gradient(
+      circle,
+      var(--lamp-core) 0%,
+      var(--lamp-mid) 34%,
+      transparent 66%
+    );
+    will-change: transform;
+  }
+
+  .lamp-switch {
+    position: relative;
+    display: flex;
+    height: 32px;
+    width: 32px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: rgb(var(--c-ink-3));
+    transition: color 180ms linear, background-color 180ms linear,
+      transform 320ms var(--ease-spring);
+  }
+  .lamp-switch:hover {
+    color: rgb(var(--c-ink-1));
+    background: rgb(var(--c-surface-3));
+  }
+  .lamp-switch:active {
+    transform: scale(0.92);
+  }
+  .lamp-switch svg {
+    height: 16px;
+    width: 16px;
+  }
+  .lamp-switch-glow {
+    position: absolute;
+    inset: -3px;
+    border-radius: 999px;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle, rgb(var(--c-warn) / 0.55), transparent 68%);
+    transition: opacity 320ms var(--ease-out);
+  }
+  .lamp-switch.is-on .lamp-switch-glow {
+    opacity: 1;
+  }
+  .lamp-switch.is-on {
+    color: rgb(var(--c-warn));
+  }
+
+  .lamp-flash {
+    position: fixed;
+    z-index: 80;
+    height: 1000px;
+    width: 1000px;
+    margin: -500px 0 0 -500px;
+    border-radius: 50%;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background: radial-gradient(circle, rgba(255, 220, 160, 0.55), transparent 62%);
+    animation: lamp-flash 640ms var(--ease-out) both;
+  }
+
+  /* ---------- 「灯芯」— the AI's living presence ---------- */
+  .wick {
+    position: relative;
+    display: inline-block;
+    flex: none;
+  }
+  .wick-body {
+    position: absolute;
+    inset: 0;
+    border-radius: 50% 50% 46% 46% / 64% 64% 36% 36%;
+    background: radial-gradient(
+      120% 120% at 32% 18%,
+      rgb(var(--c-accent)) 0%,
+      rgb(var(--c-accent-hover)) 62%,
+      rgb(var(--c-accent) / 0.92) 100%
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      0 0 18px -4px rgb(var(--c-accent) / 0.75);
+    transition: transform 320ms var(--ease-spring);
+  }
+  .wick.is-typing .wick-body {
+    transform: scale(1.07, 0.9);
+  }
+  .wick.is-active .wick-body {
+    animation: wick-breathe 1.7s var(--ease-inout) infinite;
+  }
+  .wick-eye {
+    position: absolute;
+    top: 34%;
+    height: 24%;
+    width: 17%;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #fff;
+  }
+  .wick.is-active .wick-eye {
+    animation: wick-blink 3.2s var(--ease-inout) infinite;
+  }
+  .wick-pupil {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    height: 62%;
+    width: 62%;
+    margin: -31% 0 0 -31%;
+    border-radius: 999px;
+    background: rgb(var(--c-ink-1));
+    will-change: transform;
+  }
+  .wick-orbit {
+    position: absolute;
+    inset: -22%;
+    border-radius: 999px;
+    animation: wick-spin 2.4s linear infinite;
+  }
+  .wick-orbit i {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    height: 16%;
+    width: 16%;
+    margin-left: -8%;
+    border-radius: 999px;
+    background: rgb(var(--c-positive));
+    box-shadow: 0 0 8px rgb(var(--c-positive));
+  }
+
+  /* ---------- Editorial accents ---------- */
+  .serif {
+    font-family: 'Source Han Serif SC', 'Noto Serif SC', 'Songti SC', 'SimSun', 'NSimSun',
+      'Georgia', serif;
+  }
+  .squiggle {
+    display: block;
+    height: 10px;
+    width: 132px;
+    margin-top: 6px;
+    color: rgb(var(--c-accent));
+  }
+  .tape {
+    border-radius: 7px;
+    transform: rotate(var(--tape-r, 0deg));
+  }
+  .tape:nth-child(odd) {
+    --tape-r: -0.9deg;
+  }
+  .tape:nth-child(even) {
+    --tape-r: 0.7deg;
+  }
+  .tape:hover {
+    transform: rotate(0deg) translate3d(0, -1px, 0);
+  }
+  .stamp {
+    position: relative;
+    padding: 7px 12px 6px;
+    border-radius: 12px;
+    border: 1.5px solid rgb(var(--c-accent) / 0.32);
+    background: rgb(var(--c-accent-soft) / 0.5);
+    transform: rotate(var(--stamp-r, -2deg));
+    transition: transform 320ms var(--ease-spring), border-color 200ms linear;
+  }
+  .stamp:hover {
+    transform: rotate(0deg) scale(1.04);
+    border-color: rgb(var(--c-accent) / 0.6);
+  }
+  .stamp .stat-value {
+    color: rgb(var(--c-accent));
+  }
+  .stamp .stat-label {
+    color: rgb(var(--c-accent) / 0.75);
+  }
+  .lucky {
+    position: relative;
+    overflow: hidden;
+  }
+  .lucky::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(110deg, transparent 30%, rgb(var(--c-accent) / 0.18) 50%, transparent 70%);
+    transform: translate3d(-100%, 0, 0);
+  }
+  .lucky:hover::after {
+    opacity: 1;
+    animation: lucky-sweep 900ms var(--ease-out) both;
+  }
+}
+
+@keyframes lamp-flash {
+  from {
+    opacity: 0.95;
+    transform: scale(0.12);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes wick-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09);
+  }
+}
+
+@keyframes wick-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes wick-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes lucky-sweep {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
   }
 }
 

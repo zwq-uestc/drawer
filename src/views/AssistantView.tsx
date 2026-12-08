@@ -53,6 +53,7 @@ import { formatBytes } from '../components/FilePreviewModal';
 import { SimpleMarkdown } from '../components/SimpleMarkdown';
 import { MagneticButton } from '../components/ui/MagneticButton';
 import { Popover } from '../components/ui/Popover';
+import { Wick } from '../components/ui/Wick';
 
 const STARTER_PROMPTS = [
   '我以前做过哪些软件开发项目？',
@@ -977,10 +978,10 @@ export const AssistantView: React.FC<Props> = ({
           {messages.length === 0 && !isRunning ? (
             <div className="mx-auto max-w-2xl space-y-5 py-10">
               <div className="space-y-2 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-card border border-accent/20 bg-accent-soft text-accent">
-                  <Sparkles className="h-5 w-5" />
+                <div className="mx-auto flex h-16 w-16 items-center justify-center">
+                  <Wick size={54} />
                 </div>
-                <h2 className="text-base font-semibold text-ink-1">商用级本地桌面 AI Agent</h2>
+                <h2 className="serif text-lg font-semibold text-ink-1">灯芯在等你开口</h2>
                 <p className="mx-auto max-w-[54ch] text-xs leading-relaxed text-ink-3">
                   支持最多 1000 轮长程推理、每轮独立思考与工具时间线、完整跨轮工具记忆、带红绿 Diff 预览的文件编辑、代码搜索（grep/glob）、联网搜索、跨会话长期记忆与底部快捷切模型。
                 </p>
@@ -1171,6 +1172,12 @@ export const AssistantView: React.FC<Props> = ({
             )}
 
             <div className="flex items-end gap-2">
+              <Wick
+                size={30}
+                active={isRunning}
+                typing={input.length > 0}
+                className="mb-1 ml-0.5"
+              />
               <button
                 type="button"
                 disabled={isRunning}
